@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestor de Empréstimos e Cobranças</title>
+    <style>
+        :root {
+            --bg-color: #f3f4f6;
+            --card-bg: #ffffff;
+            --primary-color: #4f46e5;
+            --primary-hover: #4338ca;
+            --text-main: #1f2937;
+            --text-muted: #6b7280;
+            --border-color: #e5e7eb;
+            --accent-color: #ef4444;
+            --success-color: #10b981;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Roboto, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            padding: 40px 20px;
+        }
+
+        .main-wrapper {
+            display: flex;
+            gap: 30px;
+            width: 100%;
+            max-width: 1100px;
+            flex-wrap: wrap;
+        }
+
+        .container {
+            background: var(--card-bg);
+            padding: 30px;
+            border-radius: 20px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.05);
+            flex: 1;
+            min-width: 350px;
+        }
+
+        .contacts-container {
+            background: var(--card-bg);
+            padding: 30px;
+            border-radius: 20px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.05);
+            flex: 1.5;
+            min-width: 450px;
+        }
+
+        h2 {
+            margin-bottom: 8px;
+            font-size: 22px;
+            color: var(--primary-color);
+        }
+
+        .subtitle {
+            font-size: 14px;
+            color: var(--text-muted);
+            margin-bottom: 25px;
+        }
+
+        .input-group {
+            margin-bottom: 16px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 6px;
+            font-weight: 600;
+            font-size: 14px;
+        }
+
+        .input-wrapper {
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+
+        .prefix {
+            position: absolute;
+            left: 14px;
+            color: var(--text-muted);
+            font-size: 15px;
+            font-weight: 500;
+        }
+
+        input {
+            width: 100%;
+            padding: 11px 14px;
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            font-size: 15px;
+            outline: none;
+            background: #fafafa;
+        }
+
+        input:focus {
+            border-color: var(--primary-color);
+            background: #fff;
+            box-shadow: 0 0 0 4px rgba(79, 70, 229, 0.1);
+        }
+
+        .has-prefix input {
+            padding-left: 45px;
+        }
+
+        .btn-flex {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        button {
+            width: 100%;
+            padding: 13px;
+            border: none;
+            border-radius: 10px;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .btn-primary {
+            background-color: var(--primary-color);
+            color: white;
+        }
+
+        .btn-primary:hover { background-color: var(--primary-hover); }
+
+        .btn-secondary {
+            background-color: #e0e7ff;
+            color: var(--primary-color);
+        }
+
+        .btn-secondary:hover { background-color: #c7d2fe; }
+
+        .error-message {
+            color: var(--accent-color);
+            font-size: 14px;
+            margin-top: 10px;
+            text-align: center;
+            display: none;
+        }
+
+        .results {
+            margin-top: 20px;
+            padding-top: 15px;
+            border-top: 2px dashed var(--border-color);
+            display: none;
+        }
+
+        .results.active { display: block; }
+
+        .result-row {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+            font-size: 14px;
+        }
+
+        .total-destaque {
+            padding: 10px;
+            background: rgba(79, 70, 229, 0.08);
+            border-radius: 8px;
+            font-weight: bold;
+            color: var(--primary-color);
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+        }
+
+        th, td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid var(--border-color);
+            font-size: 14px;
+        }
+
+        th {
+            background-color: #f9fafb;
+            color: var(--text-muted);
+            font-weight: 600;
+        }
+
+        .badge {
+            padding: 4px 8px;
+            border-radius: 6px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .badge-clean { background: #e0f2fe; color: #0369a1; }
+        .badge-late { background: #fee2e2; color: #b91c1c; }
+
+        .btn-delete {
+            background: none;
+            border: none;
+            color: var(--accent-color);
+            cursor: pointer;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+
+<div class="main-wrapper">
+    <div class="container">
+        <h2>Calculadora de Empréstimo</h2>
+        <p class="subtitle">Simule valores e gerencie notificações de cobrança</p>
+
+        <div class="input-group">
+            <label for="amount">Valor do Empréstimo</label>
+            <div class="input-wrapper has-prefix">
+                <span class="prefix">R$</span>
+                <input type="text" id="amount" placeholder="1.000,00" value="1000" required>
+            </div>
+        </div>
+
+        <div class="input-group">
+            <label for="interest">Taxa de Juros inicial (% ao mês)</label>
+            <div class="input-wrapper">
+                <input type="text" id="interest" placeholder="2,5" value="2" required>
+            </div>
+        </div>
+
+        <div class="input-group">
+            <label for="months">Prazo de Pagamento (Meses)</label>
+            <div class="input-wrapper">
+                <input type="number" id="months" placeholder="12" value="12" min="1" required>
+            </div>
+        </div>
+
+        <div class="input-group">
+            <label for="fees">Taxas Fixas Iniciais (Opcional)</label>
+            <div class="input-wrapper has-prefix">
+                <span class="prefix">R$</span>
+                <input type="text" id="fees" value="0">
+            </div>
+        </div>
+
+        <div class="input-group" style="border-top: 1px solid var(--border-color); padding-top: 15px;">
+            <label for="lateFee" style="color: var(--accent-color);">Se vencer: Acréscimo por dia de atraso</label>
+            <div class="input-wrapper has-prefix">
+                <span class="prefix">R$</span>
+                <input type="text" id="lateFee" value="2,00">
+            </div>
+        </div>
+
+        <button class="btn-primary" onclick="calcularEmprestimo()">Calcular Parcelas</button>
+        <div id="errorMessage" class="error-message"></div>
+
+        <div class="results" id="resultBlock">
+            <div class="result-row total-destaque">
+                <span>Total Calculado:</span>
+                <span id="resTotalPagar">R$ 0,00</span>
+            </div>
+            <div class="result-row" style="margin-top: 8px;">
+                <span>Valor Parcela:</span>
+                <span id="resParcela" style="color: var(--success-color); font-weight: bold;">R$ 0,00</span>
+            </div>
+            
+            <div class="btn-flex">
+                <button class="btn-secondary" onclick="abrirModalSalvar()">+ Salvar no Contato</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="contacts-container">
+        <h2>Contatos e Dívidas Ativas</h2>
+        <p class="subtitle">O sistema avisará nativamente quando um prazo expirar</p>
+
+        <div id="modalSalvar" style="display:none; background: #f3f4f6; padding: 15px; border-radius: 10px; margin-bottom: 20px; border: 1px solid var(--primary-color);">
+            <h3 style="font-size: 16px; margin-bottom: 10px;">Salvar esta simulação para:</h3>
+            <div class="input-group">
+                <label>Nome do Cliente / Contato</label>
+                <input type="text" id="clientName" placeholder="Ex: João Silva">
+            </div>
+            <div class="input-group">
+                <label>Data de Vencimento Final</label>
+                <input type="date" id="dueDate">
+            </div>
+            <div class="btn-flex">
+                <button class="btn-primary" onclick="salvarContatoConfirmado()">Confirmar e Salvar</button>
+                <button class="btn-secondary" style="background:#e5e7eb; color:#374151;" onclick="document.getElementById('modalSalvar').style.display='none'">Cancelar</button>
+            </div>
+        </div>
+
+        <div style="overflow-x: auto;">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Nome</th>
+                        <th>Vencimento</th>
+                        <th>Dívida Inicial</th>
+                        <th>Acréscimo Atraso</th>
+                        <th>Total Atual</th>
+                        <th>Status</th>
+                        <th>Ação</th>
+                    </tr>
+                </thead>
+                <tbody id="contactsTableBody">
+                    </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script>
+    let cacheCalculo = null;
+
+    // Roda ao carregar a página
+    window.onload = function() {
+        solicitarPermissaoNotificacao();
+        listarContatosEVerificarVencidos();
+    };
+
+    function solicitarPermissaoNotificacao() {
+        try {
+            if ("Notification" in window && Notification.permission !== "denied") {
+                Notification.requestPermission();
+            }
+        } catch (e) {
+            console.log("Notificações não suportadas neste ambiente local.");
+        }
+    }
+
+    function dispararNotificacao(nomeCliente, dias) {
+        try {
+            if ("Notification" in window && Notification.permission === "granted") {
+                new Notification("⚠️ Fatura Vencida!", {
+                    body: `A cobrança de ${nomeCliente} venceu há ${dias} dia(s). Os acréscimos diários já começaram a rodar!`,
+                });
+            }
+        } catch (e) {
+            console.log("Não foi possível disparar a notificação nativa.");
+        }
+    }
+
+    function tratarNumero(valorTexto) {
+        if (!valorTexto) return 0;
+        let limpo = valorTexto.toString().replace(/\s/g, '').replace(/\./g, '').replace(',', '.');
+        return parseFloat(limpo);
+    }
+
+    function formatarMoeda(valor) {
+        return valor.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    }
+
+    function calcularEmprestimo() {
+        const errorDiv = document.getElementById('errorMessage');
+        const resultBlock = document.getElementById('resultBlock');
+        errorDiv.style.display = 'none';
+
+        const valorEmprestimo = tratarNumero(document.getElementById('amount').value);
+        const taxaJurosMensal = tratarNumero(document.getElementById('interest').value) / 100;
+        const meses = parseInt(document.getElementById('months').value);
+        const taxasCobranca = tratarNumero(document.getElementById('fees').value) || 0;
+        const acrescimoAtrasoDiario = tratarNumero(document.getElementById('lateFee').value) || 0;
+
+        if (isNaN(valorEmprestimo) || valorEmprestimo <= 0 || isNaN(meses) || meses <= 0) {
+            errorDiv.innerText = "Preencha os campos obrigatórios para calcular.";
+            errorDiv.style.display = 'block';
+            return;
+        }
+
+        const principalTotal = valorEmprestimo + taxasCobranca;
+        let valorParcela = 0;
+
+        if (taxaJurosMensal === 0) {
+            valorParcela = principalTotal / meses;
+        } else {
+            valorParcela = principalTotal * (taxaJurosMensal * Math.pow(1 + taxaJurosMensal, meses)) / (Math.pow(1 + taxaJurosMensal, meses) - 1);
+        }
+
+        const totalPagar = valorParcela * meses;
+
+        document.getElementById('resTotalPagar').innerText = formatarMoeda(totalPagar);
+        document.getElementById('resParcela').innerText = formatarMoeda(valorParcela);
+        resultBlock.classList.add('active');
+
+        cacheCalculo = {
+            totalPagar: totalPagar,
+            acrescimoAtrasoDiario: acrescimoAtrasoDiario
+        };
+    }
+
+    function abrirModalSalvar() {
+        if(!cacheCalculo) return;
+        document.getElementById('modalSalvar').style.display = 'block';
+        document.getElementById('dueDate').valueAsDate = new Date();
+    }
+
+    function salvarContatoConfirmado() {
+        const nome = document.getElementById('clientName').value.trim();
+        const dataVencimento = document.getElementById('dueDate').value;
+
+        if (!nome || !dataVencimento) {
+            alert("Por favor, preencha o Nome e a Data de Vencimento.");
+            return;
+        }
+
+        const novoContato = {
+            id: Date.now(),
+            nome: nome,
+            vencimento: dataVencimento,
+            dividaInicial: cacheCalculo.totalPagar,
+            taxaAtrasoDiaria: cacheCalculo.acrescimoAtrasoDiario,
+            notificado: false
+        };
+
+        let lista = JSON.parse(localStorage.getItem('contatosCobranca')) || [];
+        lista.push(novoContato);
+        localStorage.setItem('contatosCobranca', JSON.stringify(lista));
+
+        document.getElementById('clientName').value = '';
+        document.getElementById('modalSalvar').style.display = 'none';
+
+        listarContatosEVerificarVencidos();
+    }
+
+    function listarContatosEVerificarVencidos() {
+        const tbody = document.getElementById('contactsTableBody');
+        tbody.innerHTML = '';
+        
+        let lista = JSON.parse(localStorage.getItem('contatosCobranca')) || [];
+        const hoje = new Date();
+        hoje.setHours(0,0,0,0);
+
+        if (lista.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; color:var(--text-muted);">Nenhum contato ou dívida salva ainda.</td></tr>`;
+            return;
+        }
+
+        let listaAtualizada = lista.map(contato => {
+            const dataVenc = new Date(contato.vencimento + 'T00:00:00');
+            let diasAtraso = 0;
+            let valorAcumuladoAtraso = 0;
+            let statusBadge = `<span class="badge badge-clean">Em dia</span>`;
+
+            if (hoje > dataVenc) {
+                const diferencaTempo = hoje.getTime() - dataVenc.getTime();
+                diasAtraso = Math.floor(diferencaTempo / (1000 * 60 * 60 * 24));
+                
+                if (diasAtraso > 0) {
+                    valorAcumuladoAtraso = diasAtraso * contato.taxaAtrasoDiaria;
+                    statusBadge = `<span class="badge badge-late">${diasAtraso} dias de atraso</span>`;
+                    
+                    if (!contato.notificado) {
+                        dispararNotificacao(contato.nome, diasAtraso);
+                        contato.notificado = true;
+                    }
+                }
+            }
+
+            const totalAtualizado = contato.dividaInicial + valorAcumuladoAtraso;
+            const dataFormatada = dataVenc.toLocaleDateString('pt-BR');
+
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td style="font-weight:600;">${contato.nome}</td>
+                <td>${dataFormatada}</td>
+                <td>${formatarMoeda(contato.dividaInicial)}</td>
+                <td style="color:var(--accent-color); font-weight:500;">+ ${formatarMoeda(valorAcumuladoAtraso)}</td>
+                <td style="font-weight:bold; color:var(--primary-color);">${formatarMoeda(totalAtualizado)}</td>
+                <td>${statusBadge}</td>
+                <td><button class="btn-delete" onclick="deletarContato(${contato.id})">✕</button></td>
+            `;
+            tbody.appendChild(tr);
+
+            return contato;
+        });
+
+        localStorage.setItem('contatosCobranca', JSON.stringify(listaAtualizada));
+    }
+
+    function deletarContato(id) {
+        if(confirm("Tem certeza que deseja apagar este registro de dívida?")) {
+            let lista = JSON.parse(localStorage.getItem('contatosCobranca')) || [];
+            lista = lista.filter(item => item.id !== id);
+            localStorage.setItem('contatosCobranca', JSON.stringify(lista));
+            listarContatosEVerificarVencidos();
+        }
+    }
+</script>
+
+</body>
+</html>
